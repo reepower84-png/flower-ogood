@@ -4,86 +4,106 @@ import { useEffect, useRef, useState } from "react";
 import { SITE } from "@/site.config";
 import { CATEGORIES, REVIEWS, FEATURES, won, minPrice, type Item } from "@/data";
 
-/* 오굿 꽃배달 — 블랙 & 골드 플라워 부티크.
-   풀블리드 히어로 → 카테고리 셀렉터 → 가로 스냅 캐러셀.
+/* 오굿 꽃배달 — 오피스/B2B 톤(흰 배경·로즈핑크 포인트·네이비 텍스트, 산세리프).
+   '용도로 찾기' → 카테고리 카탈로그(데스크톱 사이드 메뉴 / 모바일 세그먼트 탭).
    상품을 누르면 '금액 상이' 안내 팝업을 먼저 띄우고, 확인 시 전화로 연결합니다. */
 
 const SECTIONS = [
-  { id: "collection", label: "컬렉션", en: "Collection" },
-  { id: "maison", label: "메종", en: "Maison" },
-  { id: "voices", label: "고객의 말", en: "Voices" },
-  { id: "concierge", label: "컨시어지", en: "Concierge" },
+  { id: "purpose", label: "용도로 찾기" },
+  { id: "catalog", label: "전체 상품" },
+  { id: "process", label: "주문 절차" },
+  { id: "reviews", label: "이용 후기" },
+  { id: "contact", label: "전화 상담" },
 ];
 
-const ROMAN = ["I", "II", "III", "IV", "V", "VI"];
+/* 용도 → 카테고리(key 는 data.ts CATEGORIES 의 key) */
+const PURPOSES = [
+  { label: "개업·취임 축하", sub: "축하화환", key: "축하화환", icon: "ribbon" },
+  { label: "조문·장례", sub: "근조화환", key: "근조화환", icon: "lily" },
+  { label: "사무실 개업·이전", sub: "관엽화분", key: "관엽화분", icon: "plant" },
+  { label: "승진·영전", sub: "동·서양란", key: "동서양란", icon: "orchid" },
+  { label: "기념일·생일", sub: "꽃다발", key: "꽃다발", icon: "bouquet" },
+  { label: "감사·병문안", sub: "꽃바구니", key: "꽃바구니", icon: "basket" },
+] as const;
 
-const HERO = CATEGORIES.find((c) => c.key === "꽃다발")?.items[2] ?? CATEGORIES[0].items[0];
-const img = (it: Item) => `/${it.folder}/${it.name}.jpg`;
+type IconName = (typeof PURPOSES)[number]["icon"];
 
 function PhoneIcon({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" className={className} aria-hidden="true">
-      <path
-        d="M5 4h3.2l1.6 4-2 1.3a11 11 0 0 0 4.9 4.9l1.3-2 4 1.6V17a2 2 0 0 1-2 2A15 15 0 0 1 3 6a2 2 0 0 1 2-2z"
-        strokeLinejoin="round"
-      />
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+      <path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.4.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C11.3 21 3 12.7 3 3c0-.6.4-1 1-1h3.4c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.4 0 .8-.2 1.1l-2.2 2.1z" />
     </svg>
   );
 }
 
-function Arrow({ dir, className }: { dir: "l" | "r"; className?: string }) {
+function Arrow({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" className={className} aria-hidden="true">
-      {dir === "r" ? <path d="M4 12h15M14 6l6 6-6 6" /> : <path d="M20 12H5M10 6l-6 6 6 6" />}
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={className} aria-hidden="true">
+      <path d="M5 12h14M13 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
 
-/** 원형 샴페인 메달 안의 로고 */
-function Medal({ size }: { size: "sm" | "lg" }) {
-  const box = size === "sm" ? "w-[54px] h-[54px] sm:w-[60px] sm:h-[60px]" : "w-36 h-36 sm:w-44 sm:h-44";
+function PurposeIcon({ name }: { name: IconName }) {
+  const p = { fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
   return (
-    <span className={`medal ${box} rounded-full flex items-center justify-center shrink-0 overflow-hidden`}>
-      {SITE.logo ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={SITE.logo} alt={SITE.name} className="w-[84%] h-[84%] object-contain" />
-      ) : (
-        <span className="font-serif-ko text-[var(--gold-deep)] font-bold">{SITE.name}</span>
+    <svg viewBox="0 0 24 24" className="w-6 h-6" aria-hidden="true" {...p}>
+      {name === "ribbon" && (
+        <>
+          <circle cx="12" cy="9" r="5" />
+          <circle cx="12" cy="9" r="2" />
+          <path d="M9 13.5 7 21l5-2.5 5 2.5-2-7.5" />
+        </>
       )}
-    </span>
+      {name === "lily" && (
+        <>
+          <path d="M12 3c2 3 2 6 0 9-2-3-2-6 0-9z" />
+          <path d="M12 12c-3-1-5-3-6-6 3 0 5 2 6 6zM12 12c3-1 5-3 6-6-3 0-5 2-6 6z" />
+          <path d="M12 12v9" />
+        </>
+      )}
+      {name === "plant" && (
+        <>
+          <path d="M7 15h10l-1.5 6h-7z" />
+          <path d="M12 15V8M12 10c-3 0-5-2-5-5 3 0 5 2 5 5zM12 12c3 0 5-2 5-5-3 0-5 2-5 5z" />
+        </>
+      )}
+      {name === "orchid" && (
+        <>
+          <path d="M8 16h8l-1 5H9z" />
+          <path d="M12 16c0-5 2-9 6-11" />
+          <circle cx="16" cy="7" r="2" />
+          <circle cx="12" cy="10" r="1.8" />
+        </>
+      )}
+      {name === "bouquet" && (
+        <>
+          <circle cx="9" cy="7" r="2.5" />
+          <circle cx="15" cy="7" r="2.5" />
+          <circle cx="12" cy="4.5" r="2" />
+          <path d="M7 11h10l-5 10z" />
+        </>
+      )}
+      {name === "basket" && (
+        <>
+          <path d="M4 11h16l-2 9H6z" />
+          <path d="M7 11a5 5 0 0 1 10 0" />
+          <path d="M9 14v3M12 14v3M15 14v3" />
+        </>
+      )}
+    </svg>
   );
 }
 
-function Eyebrow({ children, center = false }: { children: React.ReactNode; center?: boolean }) {
-  return (
-    <p className={`font-eng flex items-center gap-3 text-[11px] sm:text-xs text-[var(--gold)] ${center ? "justify-center" : ""}`}>
-      <span className="h-px w-6 bg-[var(--gold)]/70" />
-      {children}
-      {center && <span className="h-px w-6 bg-[var(--gold)]/70" />}
-    </p>
-  );
-}
+const STEP_ICONS = ["01", "02", "03"];
 
 export default function Home() {
-  const [active, setActive] = useState("collection");
   const [menuOpen, setMenuOpen] = useState(false);
-  const [catIdx, setCatIdx] = useState(0);
+  const [catKey, setCatKey] = useState<string>(CATEGORIES[0].key);
   const [notice, setNotice] = useState<Item | null>(null);
-  const trackRef = useRef<HTMLDivElement>(null);
+  const catalogRef = useRef<HTMLElement>(null);
+  const tabsRef = useRef<HTMLDivElement>(null);
   const tel = `tel:${SITE.phoneHref}`;
-  const cat = CATEGORIES[catIdx];
-
-  useEffect(() => {
-    const ob = new IntersectionObserver(
-      (es) => es.forEach((e) => e.isIntersecting && setActive(e.target.id)),
-      { rootMargin: "-40% 0px -55% 0px", threshold: 0 }
-    );
-    SECTIONS.forEach((s) => {
-      const el = document.getElementById(s.id);
-      if (el) ob.observe(el);
-    });
-    return () => ob.disconnect();
-  }, []);
 
   // 팝업이 열려 있는 동안 배경 스크롤 잠금 + ESC 로 닫기
   useEffect(() => {
@@ -98,93 +118,102 @@ export default function Home() {
     };
   }, [notice]);
 
+  // 모바일 탭: 선택된 탭이 보이도록 가로 스크롤
+  useEffect(() => {
+    const box = tabsRef.current;
+    const el = box?.querySelector<HTMLElement>(`[data-key="${catKey}"]`);
+    if (box && el) {
+      box.scrollTo({ left: el.offsetLeft - (box.clientWidth - el.offsetWidth) / 2, behavior: "smooth" });
+    }
+  }, [catKey]);
+
   const go = (id: string) => {
     setMenuOpen(false);
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
-  const pick = (i: number) => {
-    setCatIdx(i);
-    trackRef.current?.scrollTo({ left: 0, behavior: "smooth" });
-    window.setTimeout(() => {
-      document.getElementById("showcase")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    }, 80);
+  const pick = (key: string) => {
+    setCatKey(key);
+    window.setTimeout(() => catalogRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
   };
 
-  const slide = (dir: 1 | -1) => {
-    const el = trackRef.current;
-    if (!el) return;
-    el.scrollBy({ left: dir * el.clientWidth * 0.8, behavior: "smooth" });
-  };
+  const cat = CATEGORIES.find((c) => c.key === catKey) ?? CATEGORIES[0];
+  const total = CATEGORIES.reduce((n, c) => n + c.items.length, 0);
 
   return (
     <>
-      {/* ───────── Header ───────── */}
-      <header className="fixed top-0 inset-x-0 z-50 bg-[var(--background)]/92 backdrop-blur-md border-b border-[var(--line)]">
-        <nav className="max-w-7xl mx-auto px-4 sm:px-8 h-[76px] flex items-center justify-between gap-3">
+      {/* 헤더 */}
+      <header className="fixed top-0 inset-x-0 z-50 bg-white/95 backdrop-blur border-b border-[var(--line)]">
+        <nav className="max-w-7xl mx-auto px-4 sm:px-6 h-[68px] sm:h-[76px] flex items-center justify-between gap-3">
           <button
             onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
             aria-label={`${SITE.name} 홈으로`}
-            className="flex items-center gap-3 min-w-0"
+            className="flex items-center gap-2.5 min-w-0"
           >
-            <Medal size="sm" />
-            <span className="hidden sm:flex flex-col items-start leading-none">
-              <span className="font-serif-ko text-[17px] font-semibold text-[var(--champagne)]">{SITE.name}</span>
-              <span className="font-eng mt-1.5 text-[10px] text-[var(--gold)]">Flower Boutique</span>
+            {SITE.logo && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={SITE.logo} alt="" className="w-14 h-14 sm:w-16 sm:h-16 shrink-0 object-contain" />
+            )}
+            <span className="hidden min-[400px]:flex flex-col items-start leading-tight">
+              <span className="text-[17px] sm:text-lg font-bold text-[var(--navy)]">{SITE.name}</span>
+              <span className="text-[10px] sm:text-[11px] font-medium tracking-[0.18em] text-[var(--rose)]">
+                FLOWER DELIVERY
+              </span>
             </span>
           </button>
 
-          <ul className="hidden lg:flex items-center gap-1">
+          <ul className="hidden lg:flex items-center gap-0.5">
             {SECTIONS.map((s) => (
               <li key={s.id}>
                 <button
                   onClick={() => go(s.id)}
-                  className={`group flex flex-col items-center px-4 py-2 transition ${
-                    active === s.id ? "text-[var(--gold-light)]" : "text-[var(--muted)] hover:text-[var(--champagne)]"
-                  }`}
+                  className="px-3.5 py-3 text-[15px] font-medium text-[var(--muted)] hover:text-[var(--navy)] transition"
                 >
-                  <span className="font-eng text-[10px] tracking-[0.3em] opacity-70">{s.en}</span>
-                  <span className="font-serif-ko text-sm mt-0.5">{s.label}</span>
+                  {s.label}
                 </button>
               </li>
             ))}
+            <li className="ml-3">
+              <a
+                href={tel}
+                className="flex items-center gap-2 h-11 px-5 rounded-lg bg-[var(--rose)] text-white text-[15px] font-semibold hover:bg-[var(--rose-dark)] transition"
+              >
+                <PhoneIcon className="w-4 h-4" />
+                <span className="tabular-nums">{SITE.phone}</span>
+              </a>
+            </li>
           </ul>
 
-          <div className="flex items-center gap-1 sm:gap-3">
+          <div className="lg:hidden flex items-center gap-1.5 shrink-0">
             <a
               href={tel}
-              className="flex items-center gap-2 h-11 px-4 sm:px-5 border border-[var(--gold)] text-[var(--gold-light)] hover:bg-[var(--gold)] hover:text-[var(--background)] transition"
+              className="flex items-center gap-1.5 h-11 px-3.5 rounded-lg bg-[var(--rose)] text-white text-sm font-semibold"
             >
               <PhoneIcon className="w-4 h-4" />
-              <span className="font-serif-ko text-sm tabular-nums tracking-wide">
-                <span className="sm:hidden">전화 주문</span>
-                <span className="hidden sm:inline">{SITE.phone}</span>
-              </span>
+              <span className="tabular-nums">{SITE.phone}</span>
             </a>
             <button
-              className="lg:hidden w-11 h-11 flex flex-col items-center justify-center gap-[7px]"
+              className="w-11 h-11 rounded-lg border border-[var(--line)] flex flex-col items-center justify-center gap-1.5"
               aria-label="메뉴 열기"
               aria-expanded={menuOpen}
               onClick={() => setMenuOpen((v) => !v)}
             >
-              <span className={`block w-6 h-px bg-[var(--gold-light)] transition ${menuOpen ? "translate-y-[4px] rotate-45" : ""}`} />
-              <span className={`block w-6 h-px bg-[var(--gold-light)] transition ${menuOpen ? "-translate-y-[4px] -rotate-45" : ""}`} />
+              <span className={`block w-5 h-0.5 bg-[var(--navy)] transition ${menuOpen ? "translate-y-2 rotate-45" : ""}`} />
+              <span className={`block w-5 h-0.5 bg-[var(--navy)] transition ${menuOpen ? "opacity-0" : ""}`} />
+              <span className={`block w-5 h-0.5 bg-[var(--navy)] transition ${menuOpen ? "-translate-y-2 -rotate-45" : ""}`} />
             </button>
           </div>
         </nav>
         {menuOpen && (
-          <ul className="lg:hidden border-t border-[var(--line)] bg-[var(--background)] px-6 py-3 anim-fade">
-            {SECTIONS.map((s, i) => (
+          <ul className="lg:hidden border-t border-[var(--line)] bg-white px-4 py-2 anim-fade">
+            {SECTIONS.map((s) => (
               <li key={s.id}>
                 <button
                   onClick={() => go(s.id)}
-                  className="w-full flex items-baseline gap-4 py-4 border-b border-[var(--line)] last:border-0 text-left"
+                  className="w-full flex items-center justify-between px-2 py-3.5 text-base font-medium text-[var(--navy)] border-b border-[var(--line)] last:border-0"
                 >
-                  <span className="font-eng text-[11px] text-[var(--gold)] w-6">{ROMAN[i]}</span>
-                  <span className={`font-serif-ko text-lg ${active === s.id ? "text-[var(--gold-light)]" : "text-[var(--champagne)]"}`}>
-                    {s.label}
-                  </span>
-                  <span className="font-eng ml-auto text-[10px] text-[var(--muted)]">{s.en}</span>
+                  {s.label}
+                  <Arrow className="w-4 h-4 text-[var(--muted)]" />
                 </button>
               </li>
             ))}
@@ -192,231 +221,241 @@ export default function Home() {
         )}
       </header>
 
-      <main className="flex-1 pt-[76px]">
-        {/* ───────── Hero (풀블리드) ───────── */}
-        <section className="relative overflow-hidden border-b border-[var(--line)]">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={img(HERO)}
-            alt=""
-            aria-hidden="true"
-            className="absolute inset-0 w-full h-full object-cover scale-110 blur-[6px] brightness-[0.32] saturate-[0.8]"
-          />
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_70%_40%,transparent_0%,#0c0a08_75%)]" />
-          <div className="relative max-w-7xl mx-auto px-5 sm:px-8 py-8 sm:py-20 lg:py-24 grid grid-cols-[1fr_auto] lg:grid-cols-[1.1fr_0.9fr] items-center gap-4 sm:gap-10">
-            <div className="min-w-0">
-              <Eyebrow>Maison O-Good</Eyebrow>
-              <h1 className="font-serif-ko mt-3 sm:mt-6 text-[26px] leading-[1.3] sm:text-5xl lg:text-6xl font-light text-[var(--champagne)] break-keep">
-                한 송이에도
-                <br />
-                <span className="text-gold-grad font-semibold">격을 담습니다</span>
-              </h1>
-              <p className="mt-3 sm:mt-6 text-[13px] sm:text-base text-[var(--muted)] leading-relaxed break-keep max-w-md">
-                축하와 위로, 감사의 순간을 위한 플라워 부티크. 전국 어디든 당일, 정성껏 전해드립니다.
-              </p>
-              <div className="mt-5 sm:mt-9 hidden sm:flex items-center gap-4">
-                <button
-                  onClick={() => go("collection")}
-                  className="h-12 px-7 bg-[var(--gold)] text-[var(--background)] font-serif-ko font-semibold hover:bg-[var(--gold-light)] transition"
-                >
-                  컬렉션 보기
-                </button>
-                <a href={tel} className="h-12 px-6 flex items-center gap-2 text-[var(--gold-light)] border-b border-[var(--gold)]/50 hover:border-[var(--gold-light)] transition">
-                  <PhoneIcon className="w-4 h-4" />
-                  <span className="tabular-nums">{SITE.phone}</span>
-                </a>
-              </div>
-            </div>
-            {/* 아치 프레임 대표 상품 */}
-            <div className="justify-self-end">
-              <div className="relative w-[118px] sm:w-[260px] lg:w-[340px] aspect-[3/4] rounded-t-full p-[5px] sm:p-2 border border-[var(--gold)]/70">
-                <div className="w-full h-full rounded-t-full overflow-hidden bg-[var(--champagne)]">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={img(HERO)} alt={HERO.name} className="w-full h-full object-cover" />
-                </div>
-                <span className="font-eng absolute -bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap bg-[var(--background)] px-2 sm:px-3 text-[9px] sm:text-[11px] text-[var(--gold)]">
-                  Signature
-                </span>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* ───────── Collection ───────── */}
-        <section id="collection" className="pt-6 sm:pt-16 pb-16 sm:pb-24">
-          <div className="max-w-7xl mx-auto px-4 sm:px-8">
-            <div className="flex items-end justify-between gap-4 mb-4 sm:mb-8">
+      <main className="flex-1 pt-[68px] sm:pt-[76px]">
+        {/* 용도로 찾기 — 첫 화면 */}
+        <section id="purpose" className="bg-[var(--surface)] border-b border-[var(--line)] px-4 sm:px-6 pt-5 pb-6 sm:pt-12 sm:pb-14">
+          <div className="max-w-7xl mx-auto">
+            <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-1 sm:gap-6 mb-4 sm:mb-8">
               <div>
-                <Eyebrow>The Collection</Eyebrow>
-                <h2 className="font-serif-ko mt-2 sm:mt-3 text-xl sm:text-3xl text-[var(--champagne)]">컬렉션을 선택하세요</h2>
+                <p className="text-[12px] sm:text-sm font-semibold text-[var(--rose)]">어떤 자리에 보내시나요?</p>
+                <h1 className="mt-1 text-[22px] sm:text-4xl font-bold text-[var(--navy)] leading-tight break-keep">
+                  용도를 고르면 맞는 상품을 바로 보여드려요
+                </h1>
               </div>
-              <p className="hidden sm:block text-sm text-[var(--muted)]">6 Collections · 42 Pieces</p>
+              <p className="text-[13px] sm:text-[15px] text-[var(--muted)] break-keep">
+                전국 당일배송 · 365일 전화 상담 · 총 {total}종
+              </p>
             </div>
 
-            {/* 카테고리 셀렉터 */}
-            <div role="tablist" aria-label="상품 카테고리" className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 border-t border-l border-[var(--line)]">
-              {CATEGORIES.map((c, i) => {
-                const on = i === catIdx;
-                return (
-                  <button
-                    key={c.key}
-                    role="tab"
-                    aria-selected={on}
-                    aria-controls="showcase"
-                    onClick={() => pick(i)}
-                    className={`relative text-left px-3.5 py-3 sm:px-5 sm:py-6 border-r border-b border-[var(--line)] transition min-h-[60px] ${
-                      on ? "bg-[var(--surface-2)]" : "hover:bg-[var(--surface)]"
-                    }`}
-                  >
-                    <span className={`absolute top-0 left-0 right-0 h-[2px] transition ${on ? "bg-[var(--gold)]" : "bg-transparent"}`} />
-                    <span className="flex items-baseline gap-2.5">
-                      <span className={`font-eng text-[11px] sm:text-xs w-5 ${on ? "text-[var(--gold-light)]" : "text-[var(--gold)]/70"}`}>
-                        {ROMAN[i]}
-                      </span>
-                      <span className={`font-serif-ko text-[15px] sm:text-lg break-keep ${on ? "text-[var(--gold-light)] font-semibold" : "text-[var(--champagne)]"}`}>
-                        {c.name}
-                      </span>
-                    </span>
-                    <span className="mt-1 sm:mt-2 pl-[30px] block text-[11px] sm:text-xs text-[var(--muted)] tabular-nums">
-                      {won(minPrice(c))}~ · {c.items.length}종
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* 가로 스냅 캐러셀 */}
-          <div id="showcase" role="tabpanel" aria-label={cat.name} className="mt-8 sm:mt-12 scroll-mt-[90px]">
-            <div className="max-w-7xl mx-auto px-4 sm:px-8 flex items-end justify-between gap-4">
-              <div className="min-w-0">
-                <p className="font-eng text-[11px] text-[var(--gold)]">
-                  Collection {ROMAN[catIdx]} / VI
-                </p>
-                <h3 className="font-serif-ko mt-1.5 text-2xl sm:text-4xl font-light text-[var(--champagne)]">{cat.name}</h3>
-                <p className="mt-1 text-[13px] sm:text-sm text-[var(--muted)] break-keep">{cat.desc}</p>
-              </div>
-              <div className="flex gap-2 shrink-0">
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3">
+              {PURPOSES.map((p) => (
                 <button
-                  onClick={() => slide(-1)}
-                  aria-label="이전 상품"
-                  className="w-11 h-11 rounded-full border border-[var(--line)] text-[var(--gold-light)] flex items-center justify-center hover:border-[var(--gold)] transition"
+                  key={p.label}
+                  onClick={() => pick(p.key)}
+                  className="group flex items-center gap-2.5 sm:flex-col sm:items-start sm:gap-4 min-h-[60px] p-3 sm:p-5 rounded-xl bg-white border border-[var(--line)] text-left hover:border-[var(--rose)] hover:shadow-[0_6px_20px_-10px_rgba(214,69,122,.45)] transition"
                 >
-                  <Arrow dir="l" className="w-5 h-5" />
-                </button>
-                <button
-                  onClick={() => slide(1)}
-                  aria-label="다음 상품"
-                  className="w-11 h-11 rounded-full border border-[var(--line)] text-[var(--gold-light)] flex items-center justify-center hover:border-[var(--gold)] transition"
-                >
-                  <Arrow dir="r" className="w-5 h-5" />
-                </button>
-              </div>
-            </div>
-
-            <div
-              key={cat.key}
-              ref={trackRef}
-              className="no-scrollbar anim-fade mt-5 sm:mt-8 flex gap-3 sm:gap-6 overflow-x-auto snap-x snap-mandatory scroll-px-4 sm:scroll-px-8 px-4 sm:px-8 lg:px-[max(2rem,calc((100vw_-_80rem)/2_+_2rem))] lg:scroll-px-[max(2rem,calc((100vw_-_80rem)/2_+_2rem))] pb-2"
-            >
-              {cat.items.map((it, n) => (
-                <button
-                  key={`${it.folder}-${it.name}`}
-                  onClick={() => setNotice(it)}
-                  className="group snap-start shrink-0 w-[62%] sm:w-[260px] lg:w-[280px] text-left"
-                >
-                  <div className="relative aspect-[3/4] p-2 border border-[var(--line)] group-hover:border-[var(--gold)] transition">
-                    <div className="w-full h-full overflow-hidden bg-[var(--champagne)]">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={img(it)}
-                        alt={it.name}
-                        loading="lazy"
-                        className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                      />
-                    </div>
-                    <span className="font-eng absolute top-4 left-4 bg-[var(--background)]/85 px-2 py-1 text-[10px] text-[var(--gold-light)] tabular-nums">
-                      No.{String(n + 1).padStart(2, "0")}
+                  <span className="shrink-0 w-9 h-9 sm:w-11 sm:h-11 rounded-lg bg-[var(--rose-soft)] text-[var(--rose)] flex items-center justify-center">
+                    <PurposeIcon name={p.icon} />
+                  </span>
+                  <span className="min-w-0 flex-1 w-full">
+                    <span className="block text-[14px] sm:text-base font-semibold text-[var(--navy)] leading-snug break-keep">
+                      {p.label}
                     </span>
-                  </div>
-                  <div className="pt-4 px-1">
-                    <p className="font-serif-ko text-[15px] sm:text-base text-[var(--champagne)] break-keep leading-snug min-h-[2.6em]">
-                      {it.name}
-                    </p>
-                    <div className="mt-2 pt-2 border-t border-[var(--line)] flex items-center justify-between gap-2">
-                      <span className="text-sm sm:text-[15px] text-[var(--gold-light)] tabular-nums">{won(it.price)}~</span>
-                      <span className="font-eng text-[10px] text-[var(--muted)] group-hover:text-[var(--gold)] transition">
-                        Inquire
-                      </span>
-                    </div>
-                  </div>
+                    <span className="mt-0.5 flex items-center justify-between text-[12px] sm:text-sm text-[var(--muted)]">
+                      {p.sub}
+                      <Arrow className="hidden sm:block w-4 h-4 text-[var(--rose)] opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition" />
+                    </span>
+                  </span>
                 </button>
               ))}
             </div>
-
-            <p className="max-w-7xl mx-auto px-4 sm:px-8 mt-6 text-[11px] sm:text-xs text-[var(--muted)] break-keep">
-              * 옆으로 넘겨 더 보실 수 있습니다. 제품별 금액은 상이할 수 있으며, 정확한 금액은 상담 시 안내해 드립니다.
-            </p>
           </div>
         </section>
 
-        {/* ───────── Maison (서비스) ───────── */}
-        <section id="maison" className="relative py-20 sm:py-28 px-4 sm:px-8 bg-[var(--surface)] border-y border-[var(--line)]">
-          <div className="max-w-7xl mx-auto grid lg:grid-cols-[0.8fr_1.2fr] gap-12 lg:gap-20">
-            <div>
-              <Eyebrow>The Maison</Eyebrow>
-              <h2 className="font-serif-ko mt-4 text-3xl sm:text-5xl font-light leading-tight text-[var(--champagne)] break-keep">
-                가장 귀한 순간을
-                <br />
-                <span className="text-gold-grad font-semibold">늦지 않게</span>
-              </h2>
-              <p className="mt-6 text-sm sm:text-base text-[var(--muted)] leading-relaxed break-keep max-w-sm">
-                {SITE.name}은 365일, 전국 어디든 당일 배송으로 마음을 전합니다.
+        {/* 카탈로그 */}
+        <section id="catalog" ref={catalogRef} className="px-4 sm:px-6 py-8 sm:py-14">
+          <div className="max-w-7xl mx-auto lg:grid lg:grid-cols-[240px_1fr] lg:gap-10">
+            {/* 데스크톱 사이드 메뉴 */}
+            <aside className="hidden lg:block">
+              <div className="sticky top-[100px]">
+                <p className="px-3 mb-3 text-xs font-semibold tracking-[0.14em] text-[var(--muted)]">CATEGORY</p>
+                <ul className="space-y-1">
+                  {CATEGORIES.map((c) => {
+                    const on = c.key === catKey;
+                    return (
+                      <li key={c.key}>
+                        <button
+                          onClick={() => setCatKey(c.key)}
+                          aria-current={on ? "true" : undefined}
+                          className={`w-full flex items-center justify-between px-3 py-3 rounded-lg text-left transition ${
+                            on
+                              ? "bg-[var(--navy)] text-white"
+                              : "text-[var(--navy)] hover:bg-[var(--surface)]"
+                          }`}
+                        >
+                          <span className="font-semibold text-[15px]">{c.name}</span>
+                          <span className={`text-xs tabular-nums ${on ? "text-white/70" : "text-[var(--muted)]"}`}>
+                            {c.items.length}종
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+                <a
+                  href={tel}
+                  className="mt-6 block rounded-xl border border-[var(--line)] p-4 hover:border-[var(--rose)] transition"
+                >
+                  <span className="block text-xs text-[var(--muted)]">찾는 상품이 없으신가요?</span>
+                  <span className="mt-1 flex items-center gap-1.5 text-lg font-bold text-[var(--navy)] tabular-nums">
+                    <PhoneIcon className="w-4 h-4 text-[var(--rose)]" />
+                    {SITE.phone}
+                  </span>
+                </a>
+              </div>
+            </aside>
+
+            <div className="min-w-0">
+              {/* 모바일·태블릿 세그먼트 탭 */}
+              <div className="lg:hidden sticky top-[68px] sm:top-[76px] z-30 -mx-4 sm:-mx-6 px-4 sm:px-6 py-2.5 bg-white/95 backdrop-blur border-b border-[var(--line)]">
+                <div ref={tabsRef} role="tablist" aria-label="카테고리" className="no-scrollbar relative flex gap-1 overflow-x-auto p-1 rounded-xl bg-[var(--surface)]">
+                  {CATEGORIES.map((c) => {
+                    const on = c.key === catKey;
+                    return (
+                      <button
+                        key={c.key}
+                        data-key={c.key}
+                        role="tab"
+                        aria-selected={on}
+                        onClick={() => setCatKey(c.key)}
+                        className={`shrink-0 h-11 px-4 rounded-lg text-[14px] font-semibold whitespace-nowrap transition ${
+                          on ? "bg-white text-[var(--rose)] shadow-sm" : "text-[var(--muted)]"
+                        }`}
+                      >
+                        {c.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="mt-5 lg:mt-0 flex flex-wrap items-end justify-between gap-2 pb-4 border-b border-[var(--line)]">
+                <div>
+                  <h2 className="text-xl sm:text-3xl font-bold text-[var(--navy)]">{cat.name}</h2>
+                  <p className="mt-1 text-[13px] sm:text-[15px] text-[var(--muted)] break-keep">{cat.desc}</p>
+                </div>
+                <p className="text-[13px] sm:text-sm text-[var(--muted)]">
+                  <span className="font-semibold text-[var(--navy)]">{cat.items.length}종</span> ·{" "}
+                  <span className="tabular-nums">{won(minPrice(cat))}~</span>
+                </p>
+              </div>
+
+              <ul className="mt-5 grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-x-3 gap-y-6 sm:gap-x-5 sm:gap-y-8">
+                {cat.items.map((it) => (
+                  <li key={`${it.folder}-${it.name}`}>
+                    <button onClick={() => setNotice(it)} className="group w-full text-left">
+                      <span className="block relative aspect-square overflow-hidden rounded-xl bg-[var(--surface)] border border-[var(--line)]">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={`/${it.folder}/${it.name}.jpg`}
+                          alt={it.name}
+                          loading="lazy"
+                          className="w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-500"
+                        />
+                        {cat.key === "동서양란" && (
+                          <span className="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-white/90 text-[11px] font-semibold text-[var(--navy)]">
+                            {it.folder}
+                          </span>
+                        )}
+                      </span>
+                      <span className="block mt-2.5 text-[14px] sm:text-[15px] font-medium text-[var(--navy)] leading-snug break-keep">
+                        {it.name}
+                      </span>
+                      <span className="mt-1 flex items-center justify-between gap-2">
+                        <span className="text-[15px] sm:text-base font-bold text-[var(--rose)] tabular-nums">
+                          {won(it.price)}~
+                        </span>
+                        <span className="shrink-0 w-8 h-8 rounded-full bg-[var(--rose-soft)] text-[var(--rose)] flex items-center justify-center group-hover:bg-[var(--rose)] group-hover:text-white transition">
+                          <PhoneIcon className="w-3.5 h-3.5" />
+                        </span>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+
+              <p className="mt-8 text-[12px] sm:text-sm text-[var(--muted)] break-keep">
+                * 상품 사진은 예시이며, 제품별 금액은 상이할 수 있습니다. 정확한 금액은 상담 시 안내해 드립니다.
               </p>
             </div>
-            <ol>
-              {FEATURES.map((f, i) => (
-                <li key={f.t} className="grid grid-cols-[56px_1fr] sm:grid-cols-[96px_1fr] gap-4 py-7 sm:py-9 border-t border-[var(--line)] last:border-b">
-                  <span className="font-eng text-3xl sm:text-5xl tracking-normal text-gold-grad leading-none">{ROMAN[i]}</span>
-                  <div>
-                    <h3 className="font-serif-ko text-lg sm:text-2xl text-[var(--champagne)]">{f.t}</h3>
-                    <p className="mt-2 text-sm sm:text-base text-[var(--muted)] break-keep">{f.d}</p>
-                  </div>
+          </div>
+        </section>
+
+        {/* 주문 절차 + 서비스 */}
+        <section id="process" className="px-4 sm:px-6 py-14 sm:py-24 bg-[var(--surface)] border-y border-[var(--line)]">
+          <div className="max-w-7xl mx-auto">
+            <p className="text-sm font-semibold text-[var(--rose)]">주문 절차</p>
+            <h2 className="mt-1 text-2xl sm:text-4xl font-bold text-[var(--navy)] break-keep">
+              세 단계면 주문이 끝납니다
+            </h2>
+
+            <ol className="mt-8 sm:mt-12 grid md:grid-cols-3 gap-3 md:gap-0 md:rounded-2xl md:overflow-hidden md:border md:border-[var(--line)]">
+              {[
+                { t: "용도·상품 고르기", d: "보내실 자리에 맞는 상품을 위 카탈로그에서 확인하세요." },
+                { t: "전화로 주문·상담", d: `${SITE.phone} 로 전화 주시면 상담사가 금액·리본 문구·배송지를 확인해 드립니다.` },
+                { t: "전국 당일 제작·배송", d: "현지 플로리스트가 직접 제작해 받는 분께 전해드립니다." },
+              ].map((s, i) => (
+                <li
+                  key={s.t}
+                  className="relative bg-white p-6 sm:p-8 rounded-2xl md:rounded-none border border-[var(--line)] md:border-0 md:border-r md:last:border-r-0"
+                >
+                  <span className="text-[13px] font-bold tracking-[0.12em] text-[var(--rose)] tabular-nums">
+                    STEP {STEP_ICONS[i]}
+                  </span>
+                  <h3 className="mt-2 text-lg sm:text-xl font-bold text-[var(--navy)]">{s.t}</h3>
+                  <p className="mt-2 text-[14px] sm:text-[15px] text-[var(--muted)] leading-relaxed break-keep">{s.d}</p>
+                  {i < 2 && (
+                    <span className="hidden md:flex absolute top-1/2 -right-4 z-10 -translate-y-1/2 w-8 h-8 rounded-full bg-[var(--rose)] text-white items-center justify-center">
+                      <Arrow className="w-4 h-4" />
+                    </span>
+                  )}
                 </li>
               ))}
             </ol>
+
+            <dl className="mt-8 sm:mt-10 grid sm:grid-cols-3 gap-px bg-[var(--line)] rounded-2xl overflow-hidden border border-[var(--line)]">
+              {FEATURES.map((f) => (
+                <div key={f.t} className="bg-white px-6 py-5 flex items-start gap-3">
+                  <span className="mt-1 shrink-0 w-5 h-5 rounded-full bg-[var(--rose)] text-white flex items-center justify-center">
+                    <svg viewBox="0 0 24 24" className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden="true">
+                      <path d="m5 12 5 5 9-10" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </span>
+                  <div>
+                    <dt className="font-bold text-[var(--navy)]">{f.t}</dt>
+                    <dd className="mt-0.5 text-[14px] text-[var(--muted)] break-keep">{f.d}</dd>
+                  </div>
+                </div>
+              ))}
+            </dl>
           </div>
         </section>
 
-        {/* ───────── Voices (후기) ───────── */}
-        <section id="voices" className="py-20 sm:py-28 px-4 sm:px-8">
+        {/* 후기 */}
+        <section id="reviews" className="px-4 sm:px-6 py-14 sm:py-24">
           <div className="max-w-7xl mx-auto">
-            <div className="text-center">
-              <Eyebrow center>Voices</Eyebrow>
-              <h2 className="font-serif-ko mt-4 text-2xl sm:text-4xl font-light text-[var(--champagne)]">고객님이 남겨주신 말</h2>
+            <div className="flex flex-wrap items-end justify-between gap-2">
+              <div>
+                <p className="text-sm font-semibold text-[var(--rose)]">이용 후기</p>
+                <h2 className="mt-1 text-2xl sm:text-4xl font-bold text-[var(--navy)] break-keep">
+                  보내신 분들의 이야기
+                </h2>
+              </div>
+              <p className="text-sm text-[var(--muted)]">
+                <span className="text-[var(--rose)]">★★★★★</span> 고객 후기 {REVIEWS.length}건
+              </p>
             </div>
 
-            {/* 대표 후기 */}
-            <figure className="mt-12 sm:mt-16 max-w-3xl mx-auto text-center">
-              <span className="font-eng block text-6xl sm:text-8xl leading-none tracking-normal text-[var(--gold)]/50">&ldquo;</span>
-              <blockquote className="font-serif-ko -mt-4 sm:-mt-6 text-lg sm:text-2xl font-light leading-relaxed text-[var(--champagne)] break-keep">
-                {REVIEWS[0].body}
-              </blockquote>
-              <figcaption className="mt-6 text-sm text-[var(--gold)]">
-                — {REVIEWS[0].name} 고객님 · {REVIEWS[0].title}
-              </figcaption>
-            </figure>
-
-            <div className="hair h-px w-full mt-14 sm:mt-20" />
-
-            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-x-8">
-              {REVIEWS.slice(1).map((r) => (
-                <figure key={r.name} className="py-8 border-b border-[var(--line)]">
-                  <div className="text-[var(--gold)] text-xs tracking-[0.35em]" aria-label="별점 5점">★★★★★</div>
-                  <h3 className="font-serif-ko mt-3 text-base text-[var(--champagne)] break-keep">{r.title}</h3>
-                  <blockquote className="mt-2 text-sm text-[var(--muted)] leading-relaxed break-keep">{r.body}</blockquote>
-                  <figcaption className="font-eng mt-4 text-[10px] text-[var(--gold)]/80 normal-case tracking-[0.2em]">
-                    {r.name} 고객님
+            <div className="mt-8 sm:mt-12 grid sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+              {REVIEWS.map((r) => (
+                <figure key={r.name} className="rounded-xl border border-[var(--line)] p-5 sm:p-6 border-l-4 border-l-[var(--rose)]">
+                  <h3 className="font-bold text-[var(--navy)] break-keep">{r.title}</h3>
+                  <blockquote className="mt-2 text-[14px] sm:text-[15px] text-[var(--muted)] leading-relaxed break-keep">
+                    {r.body}
+                  </blockquote>
+                  <figcaption className="mt-4 flex items-center justify-between text-xs text-[var(--muted)]">
+                    <span>{r.name} 고객님</span>
+                    <span className="text-[var(--rose)] tracking-[0.15em]">★★★★★</span>
                   </figcaption>
                 </figure>
               ))}
@@ -424,110 +463,101 @@ export default function Home() {
           </div>
         </section>
 
-        {/* ───────── Concierge (전화 상담) ───────── */}
-        <section id="concierge" className="px-4 sm:px-8 pb-20 sm:pb-28">
-          <div className="max-w-5xl mx-auto relative border border-[var(--gold)]/60 p-1.5 sm:p-2">
-            <div className="border border-[var(--line)] bg-[radial-gradient(ellipse_at_top,#2a2218_0%,#0c0a08_70%)] px-5 py-14 sm:px-14 sm:py-20 text-center">
-              <Eyebrow center>Concierge</Eyebrow>
-              <h2 className="font-serif-ko mt-5 text-2xl sm:text-4xl font-light text-[var(--champagne)] leading-snug break-keep">
-                전화 한 통이면
-                <br />
-                나머지는 저희가 준비합니다
+        {/* 전화 상담 */}
+        <section id="contact" className="px-4 sm:px-6 pb-14 sm:pb-24">
+          <div className="max-w-7xl mx-auto rounded-2xl bg-[var(--navy)] text-white px-6 py-10 sm:px-14 sm:py-14 grid md:grid-cols-[1fr_auto] gap-8 items-center">
+            <div>
+              <p className="text-sm font-semibold text-[#f6a9c4]">전화 상담 · 365일</p>
+              <h2 className="mt-2 text-2xl sm:text-4xl font-bold leading-snug break-keep">
+                급한 화환도, 단체 주문도
+                <br className="hidden sm:block" /> 전화 한 통이면 됩니다
               </h2>
-              <p className="mt-5 text-sm sm:text-base text-[var(--muted)] break-keep">
-                상품 선택부터 리본 문구, 배송까지 상담사가 함께합니다.
+              <p className="mt-3 text-[14px] sm:text-base text-white/70 break-keep">
+                기업·단체 주문도 전화로 편하게 상담해 드립니다. 상품 선택부터 리본 문구까지 함께 정리해 드려요.
               </p>
-              <a href={tel} className="group mt-10 inline-flex flex-col items-center">
-                <span className="font-eng text-[11px] text-[var(--gold)]">Call the Boutique</span>
-                <span className="font-serif-ko mt-3 text-[40px] sm:text-7xl font-light tabular-nums text-gold-grad leading-none">
-                  {SITE.phone}
-                </span>
-                <span className="mt-8 inline-flex items-center gap-2 h-12 px-8 bg-[var(--gold)] text-[var(--background)] font-serif-ko font-semibold group-hover:bg-[var(--gold-light)] transition">
-                  <PhoneIcon className="w-5 h-5" />
-                  지금 전화 연결
-                </span>
-              </a>
-              <div className="mt-12 grid grid-cols-3 max-w-xl mx-auto border-t border-[var(--line)] pt-6 text-[var(--muted)]">
-                {[
-                  { e: "365 Days", k: "연중무휴 상담" },
-                  { e: "Same Day", k: "당일 배송 접수" },
-                  { e: "Nationwide", k: "전국 배송*" },
-                ].map((v) => (
-                  <div key={v.e} className="px-1">
-                    <p className="font-eng text-[9px] sm:text-[11px] tracking-[0.2em] sm:tracking-[0.3em] text-[var(--gold)]">{v.e}</p>
-                    <p className="font-serif-ko mt-1.5 text-[13px] sm:text-sm text-[var(--champagne)] break-keep">{v.k}</p>
-                  </div>
-                ))}
-              </div>
-              <p className="mt-4 text-[11px] text-[var(--muted)]">* 도서·산간 일부 지역 제외</p>
             </div>
+            <a
+              href={tel}
+              className="flex items-center justify-center gap-3 h-16 sm:h-[72px] px-6 sm:px-10 rounded-xl bg-[var(--rose)] hover:bg-[var(--rose-dark)] transition text-xl sm:text-2xl font-bold tabular-nums"
+            >
+              <PhoneIcon className="w-6 h-6" />
+              {SITE.phone}
+            </a>
           </div>
         </section>
       </main>
 
-      {/* 플로팅 전화 */}
-      <a
-        href={tel}
-        aria-label={`${SITE.phone} 전화 상담`}
-        className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-40 w-14 h-14 sm:w-auto sm:h-14 sm:px-6 rounded-full flex items-center justify-center gap-2 bg-[var(--gold)] text-[var(--background)] shadow-[0_10px_30px_rgba(0,0,0,0.55)] ring-1 ring-[var(--gold-light)] ring-offset-2 ring-offset-[var(--background)] hover:bg-[var(--gold-light)] transition"
-      >
-        <PhoneIcon className="w-6 h-6" />
-        <span className="hidden sm:inline font-serif-ko font-semibold tabular-nums">{SITE.phone}</span>
-      </a>
-
-      {/* ───────── Footer ───────── */}
-      <footer className="border-t border-[var(--line)] bg-[#080706] pt-16 pb-28 px-4 sm:px-8">
-        <div className="max-w-7xl mx-auto flex flex-col items-center text-center">
-          <Medal size="lg" />
-          <p className="font-eng mt-8 text-[11px] text-[var(--gold)]">O-Good Flower Boutique</p>
-          <div className="hair h-px w-32 mt-5" />
-          <p className="mt-5 text-sm text-[var(--muted)] break-keep">
-            축하화환 · 근조화환 · 꽃다발 · 꽃바구니 · 관엽화분 · 동서양란 · 전국 당일배송
-          </p>
-          <a
-            href={tel}
-            className="font-serif-ko mt-4 inline-flex items-center gap-2 min-h-11 px-3 text-2xl text-[var(--gold-light)] hover:text-[var(--champagne)] transition tabular-nums"
-          >
-            <PhoneIcon className="w-5 h-5" />
-            {SITE.phone}
-          </a>
-          <p className="mt-8 text-xs text-[var(--muted)]/70">
-            © {new Date().getFullYear()} {SITE.name}. All rights reserved.
-          </p>
+      {/* 푸터 */}
+      <footer className="border-t border-[var(--line)] px-4 sm:px-6 pt-10 pb-24 sm:pb-12">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">
+          <div className="flex items-center gap-3">
+            {SITE.logo && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={SITE.logo} alt={SITE.name} className="w-16 h-16 object-contain" />
+            )}
+            <div>
+              <p className="font-bold text-[var(--navy)]">{SITE.name}</p>
+              <p className="text-[13px] text-[var(--muted)]">전국 당일 꽃배달 · 전화 주문 전용</p>
+            </div>
+          </div>
+          <div className="text-[13px] text-[var(--muted)] sm:text-right">
+            <a href={tel} className="inline-flex items-center gap-1.5 min-h-11 font-semibold text-[var(--navy)] tabular-nums">
+              <PhoneIcon className="w-4 h-4 text-[var(--rose)]" />
+              대표번호 {SITE.phone}
+            </a>
+            <p>© {SITE.name}. All rights reserved.</p>
+          </div>
         </div>
       </footer>
 
-      {/* ───────── 상품 클릭 → 금액 안내 팝업 → 전화 연결 ───────── */}
+      {/* 모바일 하단 고정 전화 바 */}
+      <a
+        href={tel}
+        className="lg:hidden fixed bottom-3 left-3 right-3 z-40 h-14 rounded-xl bg-[var(--navy)] text-white flex items-center justify-center gap-2 text-base font-semibold shadow-[0_10px_30px_-8px_rgba(27,37,64,.55)]"
+      >
+        <PhoneIcon className="w-5 h-5 text-[#f6a9c4]" />
+        전화 주문 <span className="tabular-nums">{SITE.phone}</span>
+      </a>
+
+      {/* 상품 안내 팝업 */}
       {notice && (
         <div
-          className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center p-4 sm:p-6 bg-black/75 backdrop-blur-sm anim-fade"
+          className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-[#0e1426]/55 p-0 sm:p-6 anim-fade"
           onClick={() => setNotice(null)}
         >
           <div
             role="dialog"
             aria-modal="true"
             aria-labelledby="notice-title"
-            className="anim-modal w-full max-w-md bg-[var(--surface)] border border-[var(--gold)]/70 p-1.5 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
+            className="w-full sm:max-w-md bg-white rounded-t-2xl sm:rounded-2xl overflow-hidden anim-sheet"
           >
-            <div className="border border-[var(--line)] px-6 pt-8 pb-6 text-center">
-              <div className="mx-auto w-20 h-20 rounded-full overflow-hidden border border-[var(--gold)]/60 bg-[var(--champagne)]">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={img(notice)} alt="" className="w-full h-full object-cover" />
+            <div className="flex items-center gap-4 p-5 border-b border-[var(--line)]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={`/${notice.folder}/${notice.name}.jpg`}
+                alt=""
+                className="w-16 h-16 rounded-lg object-cover border border-[var(--line)] shrink-0"
+              />
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-[var(--rose)]">선택하신 상품</p>
+                <h3 id="notice-title" className="text-lg font-bold text-[var(--navy)] break-keep">
+                  {notice.name}
+                </h3>
+                <p className="text-sm text-[var(--muted)] tabular-nums">{won(notice.price)}~</p>
               </div>
-              <p className="font-eng mt-5 text-[10px] text-[var(--gold)]">Concierge Notice</p>
-              <h3 id="notice-title" className="font-serif-ko mt-2 text-xl sm:text-2xl text-[var(--champagne)] break-keep">
-                {notice.name}
-              </h3>
-              <div className="hair h-px w-16 mx-auto mt-4" />
-              <p className="mt-5 text-[15px] leading-relaxed text-[var(--foreground)]/90 break-keep">{SITE.priceNotice}</p>
-              <p className="mt-4 text-sm text-[var(--muted)]">
-                대표번호 <span className="text-[var(--gold-light)] tabular-nums">{SITE.phone}</span>
+            </div>
+            <div className="p-5">
+              <p className="rounded-lg bg-[var(--rose-soft)] px-4 py-3 text-[15px] leading-relaxed text-[var(--navy)] break-keep">
+                {SITE.priceNotice}
               </p>
-              <div className="mt-7 grid grid-cols-2 gap-2">
+              <p className="mt-3 text-sm text-[var(--muted)]">
+                대표번호 <span className="font-semibold text-[var(--navy)] tabular-nums">{SITE.phone}</span>
+              </p>
+              <div className="mt-5 grid grid-cols-[1fr_1.6fr] gap-2">
                 <button
                   onClick={() => setNotice(null)}
-                  className="h-12 border border-[var(--line)] text-[var(--muted)] hover:text-[var(--champagne)] hover:border-[var(--gold)]/60 transition"
+                  className="h-12 rounded-lg border border-[var(--line)] text-[15px] font-medium text-[var(--muted)] hover:bg-[var(--surface)] transition"
                 >
                   취소
                 </button>
@@ -535,7 +565,7 @@ export default function Home() {
                   href={tel}
                   onClick={() => setNotice(null)}
                   autoFocus
-                  className="h-12 flex items-center justify-center gap-1.5 bg-[var(--gold)] text-[var(--background)] font-semibold hover:bg-[var(--gold-light)] transition"
+                  className="h-12 rounded-lg bg-[var(--rose)] hover:bg-[var(--rose-dark)] text-white text-[15px] font-semibold flex items-center justify-center gap-1.5 transition"
                 >
                   <PhoneIcon className="w-4 h-4" />
                   전화 연결
